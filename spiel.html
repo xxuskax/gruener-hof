@@ -1390,18 +1390,33 @@ if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 </script>
 <style>
 /* Nur für die Webseite: Platz für Kamera-Aussparung und Home-Strich */
-:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--lu:0px}
+/* App vom Home-Bildschirm auf dem iPhone (Klasse und --lu setzt vorlage/app.js): iOS macht rund 22 px unter der Statusleiste unscharf und meldet die Höhe zu klein (WebKit-Fehler 301994 und 313800), --lu ist der fehlende Rest unten */
+html.app{--st:calc(env(safe-area-inset-top,0px) + min(22px,env(safe-area-inset-top,0px)));--sb:max(0px,env(safe-area-inset-bottom,0px) - var(--lu))}
+html.app,html.app body{background:#7a4522}
 html,body{overscroll-behavior:none;-webkit-touch-callout:none}
 header{height:calc(46px + var(--st));padding:var(--st) calc(5px + var(--sr)) 0 calc(12px + var(--sl))}
 main{inset:var(--st) var(--sr) var(--sb) var(--sl);overflow:visible}
-#c{inset:auto;top:calc(-1*var(--st));left:calc(-1*var(--sl));width:calc(100% + var(--sl) + var(--sr));height:calc(100% + var(--st) + var(--sb))}
+#c{inset:auto;top:calc(-1*var(--st));left:calc(-1*var(--sl));width:calc(100% + var(--sl) + var(--sr));height:calc(100% + var(--st) + var(--sb) + var(--lu))}
 #bbar{left:calc(-1*var(--sl));right:calc(-1*var(--sr));bottom:calc(-1*var(--sb));padding:7px calc(8px + var(--sr)) calc(9px + var(--sb)) calc(8px + var(--sl))}
 #sheet{padding:var(--st) var(--sr) 0 var(--sl)}
 #box{padding-bottom:calc(16px + var(--sb))}
 #box [data-a=done]{box-shadow:inset 0 -4px 0 #d99a14,0 16px 0 12px var(--cream),0 calc(16px + var(--sb)) 0 12px var(--cream)}
 @media (max-height:420px){#bbar{padding:5px calc(8px + var(--sr)) calc(7px + var(--sb)) calc(8px + var(--sl))}}
+/* Seite auf volle Höhe (100vh stimmt auch, wenn iOS innerHeight zu klein meldet). --ih ist die gemeldete Höhe: Knöpfe bleiben darin, nur Bild und Hintergründe reichen bis ganz unten */
+html.app,html.app body{height:100vh}
+html.app body{position:relative}
+html.app main{position:absolute;inset:auto;top:var(--st);left:var(--sl);right:var(--sr);height:calc(var(--ih,100vh) - var(--st) - var(--sb))}
+html.app #bbar{box-shadow:0 var(--lu) 0 var(--wood)}
+html.app #sheet{box-shadow:0 var(--lu) 0 var(--cream)}
+html.app body>div[style*="opacity"]{box-shadow:0 var(--lu) 0 #0b1030}
 </style>
 <script>
+// Nur iPhone-App vom Home-Bildschirm: gemeldete Höhe (--ih) und fehlenden Rest unten (--lu) messen
+if(navigator.standalone){const h=document.documentElement;h.classList.add('app');let l='';const tipp=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+const f=()=>{if(tipp()&&l)return;const q=innerWidth<innerHeight,g=(q?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height))-innerHeight,n=(g>10&&g<130?g:0)+'px',k=n+innerHeight;if(k===l)return;l=k;h.style.setProperty('--lu',n);h.style.setProperty('--ih',innerHeight+'px');dispatchEvent(new Event('resize'))};
+const w=()=>{f();setTimeout(f,300);setTimeout(f,900)};w();addEventListener('resize',f);addEventListener('orientationchange',w);addEventListener('pageshow',w);document.addEventListener('visibilitychange',w);addEventListener('focusout',w);
+addEventListener('scroll',()=>{if((scrollX||scrollY)&&!tipp())scrollTo(0,0)})}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 try{navigator.storage.persist().catch(()=>{})}catch(e){}
 </script>
