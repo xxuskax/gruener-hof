@@ -221,8 +221,33 @@ const snap=()=>{const s=bau?{...S,hof:bau.h0,m:bau.m0}:S;return ins?{...s,x:ST.h
 const save=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(snap()))}catch(e){}};
 
 // ---------- Ton ----------
-let ac;
-const beep=(f,d=.09,t='triangle')=>{if(!S.snd)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.5,n+d);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}catch(e){}};
+let ac,mg,vb,mus={n:0,on:0},mT=0;
+const beep=(f,d=.09,t='triangle')=>{if(!S.snd)return;try{if(!au())return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f*1.5,n+d);g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}catch(e){}};
+// Audio gibt es nur bei Ton an. Alles in try/catch, Fehler stoppen das Spiel nie.
+const au=()=>{if(!S.snd)return null;try{if(!ac)ac=new AudioContext();if(!mg){mg=ac.createGain();mg.gain.value=.8;mg.connect(ac.destination);vb=ac.createBiquadFilter();vb.type='lowpass';vb.frequency.value=1500;vb.connect(mg)}if(ac.state==='suspended'&&!document.hidden)ac.resume().catch(()=>{});return ac}catch(e){return null}};
+const mf=m=>440*2**((m-69)/12);
+const nt=(f,at,d,ty,v,dest,att=.01)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(v,at+att);g.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(g).connect(dest||mg);o.start(at);o.stop(at+d+.05)};
+// Musik: C-Dur, 60 BPM, 8 Takte à 4 Sekunden = 32 Sekunden. CH = Grundton und Terz (4 Dur, 3 Moll)
+const CH=[[48,4],[45,3],[41,4],[43,4],[48,4],[52,3],[41,4],[43,4]];
+const bar=(n,T)=>{const[r,q]=CH[n%8],c=[r,r+q,r+7];
+ nt(mf(r-12),T,3.5,'sine',.05); // Bass
+ for(let i=0;i<8;i++)nt(mf(c[[0,1,2,1,0,1,2,1][i]]+24),T+i/2,1.2,'triangle',.03); // Klavier
+ for(const b of[0,2])c.forEach((m,k)=>nt(mf(m+12),T+b+k*.04,1.6,'triangle',.018)); // Gitarre
+ for(const d of[.996,1.004])nt(mf(c[n%2?1:2]+24)*d,T,4,'sawtooth',.004,vb,1.2)}; // Geige, leise
+const mTick=()=>{try{if(!S.snd||document.hidden){if(ac&&ac.state==='running')ac.suspend().catch(()=>{});return}
+ if(!au()||!mus.on||ac.state!=='running')return;if(mT<ac.currentTime-.5)mT=ac.currentTime+.1;
+ while(mT<ac.currentTime+1.5){bar(mus.n%8,mT);mus.n++;mT+=4}}catch(e){}};
+// Start erst beim ersten Tippen oder Klicken
+const unlock=()=>{try{if(!au())return;if(!mus.on){mus.on=1;mT=ac.currentTime+.3;setInterval(mTick,500)}mTick()}catch(e){}};
+for(const e of['pointerup','touchend','click','keydown'])addEventListener(e,unlock,true);
+addEventListener('visibilitychange',mTick);
+const sfx=n=>{try{const a=au();if(!a||a.state!=='running')return;const t=a.currentTime,o=a.destination;
+ if(n==='sell'){nt(1319,t,.14,'square',.04,o);nt(1760,t+.09,.4,'square',.04,o);nt(1760,t+.09,.4,'sine',.08,o)}
+ if(n==='crop'){nt(392,t,.12,'triangle',.1,o);nt(523,t+.07,.18,'triangle',.1,o)}
+ if(n==='pack'){nt(220,t,.07,'square',.04,o);nt(330,t+.06,.08,'square',.04,o)}
+ if(n==='click')nt(700,t,.05,'sine',.06,o);
+ if(n==='mix'){nt(300,t,.09,'sawtooth',.03,o);nt(450,t+.07,.09,'sawtooth',.03,o);nt(600,t+.14,.16,'triangle',.08,o)}}catch(e){}};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b.id!=='act'&&!b.disabled)sfx('click')},true);
 
 // ---------- Welt ----------
 const WW=1700,WH=1300,RD=35,HX=[600,1080],VX=[800,1450];
@@ -306,7 +331,7 @@ const addXp=n=>{S.xp+=n;while(S.xp>=need()){S.xp-=need();S.lv++;const s=0,a=AREA
 const plant=i=>{const s=SORTS[S.sel],c=S.m<s.c&&S.sel===0?0:s.c;
  if(S.m<c){say(`Samen kosten ${eur(s.c)}. Dir fehlt Geld.`);beep(140,.12);return}
  S.m-=c;S.plots[i]={s:S.sel,g:0,w:0};const p=pos(i);pop(p[0],p[1]-70,c?'-'+eur(c):'gratis');beep(330)};
-const crop=i=>{const q=S.plots[i],n=3+u('soil'),p=pos(i);S.wet[q.s]+=n;S.plots[i]=null;addXp(2+q.s*2);pop(p[0],p[1]-70,'+'+n+' frisch','#d9ff9c');beep(520)};
+const crop=i=>{const q=S.plots[i],n=3+u('soil'),p=pos(i);S.wet[q.s]+=n;S.plots[i]=null;addXp(2+q.s*2);pop(p[0],p[1]-70,'+'+n+' frisch','#d9ff9c');sfx('crop')};
 const water=i=>{S.plots[i].w=1;const p=pos(i);pop(p[0],p[1]-70,'gegossen','#bfe9ff');beep(420)};
 const thirsty=q=>!q.w&&q.g>=.45, ripe=q=>q.g>=1;
 const kind=i=>{const q=S.plots[i];return !q?'plant':ripe(q)?'crop':thirsty(q)?'water':''};
@@ -317,7 +342,7 @@ const dryer=()=>{
  if(b<0){say('Der Trockner ist leer. Ernte zuerst etwas.');return}
  const n=Math.min(cap(),S.wet[b]);S.wet[b]-=n;S.dr={s:b,n,t:dryT(),T:dryT()};beep(300)};
 const packN=n=>{let k=0;n=Math.min(n,room());for(let i=SORTS.length-1;i>=0&&k<n;i--){const t=Math.min(n-k,S.dry[i]);S.dry[i]-=t;S.bag[i]+=t;k+=t}return k};
-const pack=()=>{const k=packN(1+2*u('pack'));if(k){pop(ST.pack.t[0],ST.pack.t[1],'+'+k+(k>1?' Tüten':' Tüte'));beep(600,.06)}else say(room()?'Hier fehlt trockene Ware.':'Dein Rucksack ist voll. Geh verkaufen!')};
+const pack=()=>{const k=packN(1+2*u('pack'));if(k){pop(ST.pack.t[0],ST.pack.t[1],'+'+k+(k>1?' Tüten':' Tüte'));sfx('pack')}else say(room()?'Hier fehlt trockene Ware.':'Dein Rucksack ist voll. Geh verkaufen!')};
 const tray=()=>4+4*u('cook');
 const bake=i=>{const n=Math.min(tray(),S.dry[i]);S.dry[i]-=n;S.ov={s:i,n,t:14+n,T:14+n};beep(300)};
 const kitchen=()=>{if(!u('cook'))return openUp();
@@ -371,7 +396,7 @@ const chaseTick=d=>{const C=chase;C.t+=d;if((C.sir-=d)<0){C.sir=.7;beep(C.hi?430
  if(hid&&!hid.known){hid.t+=d;if(hid.t>6)return escape('Sie haben dich nicht gefunden!')}
  C.lost=near>400?C.lost+d:0;if(C.lost>2.5)escape('Du hast sie abgehängt!')};
 const sell=o=>{if(!o)return;const c=o.c,run=seen();
- if(o.x){o.x.n-=o.n;S.mx=S.mx.filter(m=>m.n>0)}else(o.k?S.ck:S.bag)[o.s]-=o.n;S.m+=o.p;S.sold+=o.n;c.cd=(45+R()*45)*.85**u('ads');c.need=1;if(o.thc>=25){c.fx=o.thc>40?2:1;c.ft=10;c.rt=0}S.heat+=((run?35:15)+(isN()?5:0))*.78**u('fence');if(run)S.heat=Math.max(S.heat,20);fast=0;civSee();addXp(Math.round(4*((o.x?Math.max(o.x.a,o.x.b):o.s)+1)**1.5)*o.n);pop(c.x,c.y-70,'+'+eur(o.p),'#ffe169');beep(780,.16);mis({o});
+ if(o.x){o.x.n-=o.n;S.mx=S.mx.filter(m=>m.n>0)}else(o.k?S.ck:S.bag)[o.s]-=o.n;S.m+=o.p;S.sold+=o.n;c.cd=(45+R()*45)*.85**u('ads');c.need=1;if(o.thc>=25){c.fx=o.thc>40?2:1;c.ft=10;c.rt=0}S.heat+=((run?35:15)+(isN()?5:0))*.78**u('fence');if(run)S.heat=Math.max(S.heat,20);fast=0;civSee();addXp(Math.round(4*((o.x?Math.max(o.x.a,o.x.b):o.s)+1)**1.5)*o.n);pop(c.x,c.y-70,'+'+eur(o.p),'#ffe169');sfx('sell');mis({o});
  if(S.heat>=100){const f=Math.round(S.m*.3);S.m-=f;S.heat=35;S.wet.fill(0);say(`Razzia auf dem Hof! ${eur(f)} und alle frischen Blüten weg.`,5,true);beep(110,.6,'sawtooth')}
  if(run)startChase();save()};
 const tick=(d,off)=>{
@@ -740,9 +765,10 @@ const thcS=v=>String(Math.round(v*10)/10).replace('.',',');
 const mixThc=(a,b)=>(THC[a]+THC[b])/2+5, mixP=(a,b)=>(SORTS[a].p+SORTS[b].p)/2*(1+Math.max(0,mixThc(a,b)-(THC[a]+THC[b])/2)/100);
 const mixName=m=>SORTS[m.a].n+' + '+SORTS[m.b].n;
 const cleanMx=v=>{const N=SORTS.length-1,r=[];for(const e of Array.isArray(v)?v.slice(0,36):[]){const a=Math.floor(+e?.a),b=Math.floor(+e?.b),n=Math.floor(+e?.n);if(a>=0&&b<=N&&a<b&&n>0&&!r.some(m=>m.a===a&&m.b===b))r.push({a,b,n:Math.min(n,99999)})}return r};
-const makeMix=(a,b)=>{if(!u('mix')){say('Mischhaus nötig.');return}const k=Math.min(1+2*u('pack'),S.dry[a],S.dry[b],room());if(!k){say(room()?'Dafür fehlt trockene Ware.':'Dein Rucksack ist voll. Geh verkaufen!');return}S.dry[a]-=k;S.dry[b]-=k;const e=S.mx.find(m=>m.a===a&&m.b===b);if(e)e.n+=k;else S.mx.push({a,b,n:k});pop(ST.mix.t[0],ST.mix.t[1]-40,'+'+k+(k>1?' Mischtüten':' Mischtüte'));beep(600,.06)};
-const openMix=()=>{if(!u('mix')){view='pack';open('Mischhaus','<p><b>Mischhaus nötig.</b> Bau es im Menü unter Ausbauen für '+eur(upCost('mix'))+'.</p><div class="acts"><button class="go" data-a="sub" data-k="up">Zu Ausbauen</button><button class="go no" data-a="close">Zu</button></div>');return}view='pack';const d=SORTS.map((s,i)=>i).filter(i=>S.dry[i]);let h='<p>Im Rucksack ist noch Platz für '+room()+'. Eine Mischtüte braucht von zwei Sorten je eine trockene Einheit.</p>'+(d.length<2?'<p>Du brauchst zwei verschiedene trockene Sorten.</p>':'');
- for(const a of d)for(const b of d)if(a<b)h+=`<div class="row"><div>${SORTS[a].n} + ${SORTS[b].n}<small>${thcS(mixThc(a,b))} % THC, ${eur(mixP(a,b))} pro Tüte</small></div><button class="go" data-a="mix" data-s="${a}" data-k="${b}">Mischen</button></div>`;
+const makeMix=(a,b)=>{if(!u('mix')){say('Mischhaus nötig.');return}const k=Math.min(1+2*u('pack'),S.dry[a],S.dry[b],room());if(!k){say(room()?'Dafür fehlt trockene Ware.':'Dein Rucksack ist voll. Geh verkaufen!');return}S.dry[a]-=k;S.dry[b]-=k;const e=S.mx.find(m=>m.a===a&&m.b===b);if(e)e.n+=k;else S.mx.push({a,b,n:k});pop(ST.mix.t[0],ST.mix.t[1]-40,'+'+k+(k>1?' Mischtüten':' Mischtüte'));sfx('mix')};
+const openMix=()=>{if(!u('mix')){view='pack';open('Mischhaus','<p><b>Mischhaus nötig.</b> Bau es im Menü unter Ausbauen für '+eur(upCost('mix'))+'.</p><div class="acts"><button class="go" data-a="sub" data-k="up">Zu Ausbauen</button><button class="go no" data-a="close">Zu</button></div>');return}view='pack';const d=SORTS.map((s,i)=>i).filter(i=>S.dry[i]);let h='<p>Im Rucksack ist noch Platz für '+room()+'. Eine Mischtüte braucht von zwei Sorten je eine trockene Einheit.</p>'+(d.length<2?'<p>Du brauchst zwei verschiedene trockene Sorten.</p><button class="go" disabled style="font-size:13px;line-height:1.1;padding:2px 8px;width:100%">'+(!room()?'Rucksack voll. Geh verkaufen!':'Du brauchst zwei trockene Sorten')+'</button>':'');
+ const full=!room();
+ for(const a of d)for(const b of d)if(a<b){const lack=!(S.dry[a]>0&&S.dry[b]>0),bl=full||lack;h+=`<div class="row"><div>${SORTS[a].n} + ${SORTS[b].n}<small>${thcS(mixThc(a,b))} % THC, ${eur(mixP(a,b))} pro Tüte</small></div><button class="go" data-a="mix" data-s="${a}" data-k="${b}" ${bl?'disabled style="font-size:12px;line-height:1.1;padding:2px 6px"':''}>${full?'Rucksack voll. Geh verkaufen!':lack?'Du brauchst zwei trockene Sorten':'Mischen'}</button></div>`}
  h+='<div class="acts" style="margin-top:8px"><button class="go no" data-a="close">Fertig</button></div>';const y=$('box').scrollTop;open('Mischhaus',h);$('box').scrollTop=y};
 const mixOffers=()=>S.mx.map((m,i)=>`<div class="row">${icon(SORTS[m.b].k)}<div>${mixName(m)} <span class="tag">Mischtüte, ${thcS(mixThc(m.a,m.b))} % THC</span><small>${m.n} ${m.n>1?'Tüten':'Tüte'} dabei</small></div><button class="go" data-a="offerm" data-m="${i}">Anbieten</button></div>`).join('');
 const mixRows=()=>S.mx.map(m=>`<div class="row">${icon(SORTS[m.b].k)}<div>${mixName(m)} <span class="tag">Mischtüte, ${thcS(mixThc(m.a,m.b))} % THC</span><small>Rucksack: ${m.n} Mischtüten</small></div><b>${eur(mixP(m.a,m.b))}</b></div>`).join('');
@@ -817,7 +843,7 @@ $('sheet').onclick=e=>{if(e.target.id==='sheet')return close();const b=e.target.
  if(a==='copy'){const c=$('code'),ok=()=>{$('cmsg').textContent='Kopiert! Jetzt irgendwo einfügen und aufheben.';beep(620,.1)},no=()=>{c.focus();c.setSelectionRange(0,c.value.length);let g=false;try{g=document.execCommand('copy')}catch(e){}if(g)ok();else $('cmsg').textContent='Halte den Code gedrückt und tippe auf Kopieren.'};try{navigator.clipboard.writeText(c.value).then(ok,no)}catch(e){no()}}
  if(a==='check'){neu=fromCode($('code').value);if(neu)openLoad2();else{$('cmsg').textContent='Der Code stimmt nicht. Kopier ihn noch einmal ganz.';beep(180,.15)}}
  if(a==='load'&&neu){S=neu;neu=null;wasN=isN();chase=hid=null;ins=null;people();P.d=0;P.go=null;layout();tick(Math.max(0,Math.min(14400,(Date.now()-S.at)/1000)),true);seeds();hand();close();save();say('Dein Spielstand ist wieder da!',4);beep(660,.25)}
- if(a==='set'){const k=b.dataset.k,v=+b.dataset.v;if(k==='back')return openLoad();if(!k)return close();if(k==='snd')S.snd=v;else S.hd=v?0:1;hand();save();beep(500);openSet()}
+ if(a==='set'){const k=b.dataset.k,v=+b.dataset.v;if(k==='back')return openLoad();if(!k)return close();if(k==='snd'){S.snd=v;mTick()}else S.hd=v?0:1;hand();save();beep(500);openSet()}
  if(a==='offer')offer(+b.dataset.s,+b.dataset.k);
  if(a==='offerm')offerMix(+b.dataset.m);
  
