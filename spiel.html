@@ -1444,8 +1444,8 @@ if(hot?.ready)hot.ready(start);else start(hot?.data??{});
 <style>
 /* Nur für die Webseite: Platz für Kamera-Aussparung und Home-Strich */
 :root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--lu:0px}
-/* App vom Home-Bildschirm auf dem iPhone (Klasse und --lu setzt vorlage/app.js): iOS macht rund 22 px unter der Statusleiste unscharf und meldet die Höhe zu klein (WebKit-Fehler 301994 und 313800), --lu ist der fehlende Rest unten */
-html.app{--st:calc(env(safe-area-inset-top,0px) + min(22px,env(safe-area-inset-top,0px)));--sb:max(0px,env(safe-area-inset-bottom,0px) - var(--lu))}
+/* App vom Home-Bildschirm auf dem iPhone (Klasse und --lu setzt vorlage/app.js): iOS macht rund 36 px unter der Statusleiste (auf einem iPhone gemessen) unscharf und meldet die Höhe zu klein (WebKit-Fehler 301994 und 313800), --lu ist der fehlende Rest unten */
+html.app{--st:calc(env(safe-area-inset-top,0px) + min(32px,env(safe-area-inset-top,0px)));--sb:max(0px,env(safe-area-inset-bottom,0px) - var(--lu))}
 html.app,html.app body{background:#7a4522}
 html,body{overscroll-behavior:none;-webkit-touch-callout:none}
 header{height:calc(46px + var(--st));padding:var(--st) calc(5px + var(--sr)) 0 calc(12px + var(--sl))}
