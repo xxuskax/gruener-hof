@@ -27,6 +27,7 @@ html.zoomt *{touch-action:pinch-zoom!important}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>setTimeout(()=>{if(window.fertigGeladen)return;const d=document.createElement('div');d.id='halb';d.style.cssText='position:fixed;left:16px;right:16px;top:38%;z-index:9999;background:#fff3d6;border:4px solid #7a4522;border-radius:18px;padding:18px;text-align:center;font:700 18px sans-serif;color:#3b2010';d.innerHTML='Das Spiel ist nicht ganz geladen.<br><small>Dein Spielstand ist sicher.</small><br><button style="margin-top:12px;font:inherit;padding:12px 22px;border:0;border-radius:14px;background:#ffc83d;color:#3b2010">Neu laden</button>';d.querySelector('button').onclick=()=>location.reload();document.body&&document.body.append(d);const t=setInterval(()=>{if(window.fertigGeladen){d.remove();clearInterval(t)}},300)},9000)</script>
 </head>
 <body>
 <style>
@@ -2747,6 +2748,7 @@ html.app #sheet{box-shadow:0 var(--lu) 0 var(--cream)}
 html.app body>div[style*="opacity"]{box-shadow:0 var(--lu) 0 #0b1030}
 </style>
 <script>
+window.fertigGeladen=1;
 // Nur iPhone-App vom Home-Bildschirm: gemeldete Höhe (--ih) und fehlenden Rest unten (--lu) messen
 if(navigator.standalone){const h=document.documentElement;h.classList.add('app');let l='';const tipp=()=>/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
 const f=()=>{if(tipp()&&l)return;const q=innerWidth<innerHeight,g=(q?Math.max(screen.width,screen.height):Math.min(screen.width,screen.height))-innerHeight,n=(g>10&&g<130?g:0)+'px',k=n+innerHeight;if(k===l)return;l=k;h.style.setProperty('--lu',n);h.style.setProperty('--ih',innerHeight+'px');dispatchEvent(new Event('resize'))};
