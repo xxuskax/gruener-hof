@@ -1,5 +1,5 @@
 // Neueste Fassung aus dem Netz, ohne Netz die gespeicherte
-const V='gruener-hof-d89ab35238',FILES=["./", "index.html", "spiel.html", "app.webmanifest", "bilder/bild-anbauen.webp", "bilder/bild-gestalten.webp", "bilder/bild-nacht.webp", "bilder/bild-verkaufen.webp", "bilder/figur.webp", "bilder/hof-hoch.webp", "bilder/hof-quer.webp", "bilder/icon-180.png", "bilder/icon-192.png", "bilder/icon-512.png", "bilder/icon-rund-512.png", "schrift/baloo-600.woff2", "schrift/baloo-700.woff2", "schrift/baloo-800.woff2"];
+const V='gruener-hof-78ae7d49c9',FILES=["./", "index.html", "spiel.html", "app.webmanifest", "bilder/bild-anbauen.webp", "bilder/bild-gestalten.webp", "bilder/bild-nacht.webp", "bilder/bild-verkaufen.webp", "bilder/figur.webp", "bilder/hof-hoch.webp", "bilder/hof-quer.webp", "bilder/icon-180.png", "bilder/icon-192.png", "bilder/icon-512.png", "bilder/icon-rund-512.png", "schrift/baloo-600.woff2", "schrift/baloo-700.woff2", "schrift/baloo-800.woff2"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('gruener-hof-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 const alt=r=>caches.match(r,{ignoreSearch:true});
